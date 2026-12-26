@@ -166,13 +166,16 @@ dotnet test Taskflow.slnx
 - [ ] Search, and task filters
 - [ ] Swagger UI
 - [ ] Registration and login (JWT), with each user's projects kept private
+- [ ] Shared projects with owner, editor and viewer roles
+- [ ] Protection against conflicting edits, and task status history with comments
 - [ ] Rate limiting and usage limits
 
 **Frontend**
 
 - [ ] Angular app: login, projects and tasks
-- [ ] Live deployment with a demo account
+- [ ] Live deployment with health checks and a demo account
 - [ ] Task board with drag and drop
+- [ ] Live updates between project members (SignalR)
 
 **Documents**
 
@@ -181,6 +184,6 @@ dotnet test Taskflow.slnx
 
 **Maybe later**
 
-- [ ] Teams and shared projects
+- [ ] General task comments
 - [ ] Pinned project notes
 - [ ] Team chat

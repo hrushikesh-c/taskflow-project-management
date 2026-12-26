@@ -1,6 +1,6 @@
 # Taskflow
 
-Project management system: projects with statuses, tasks inside them, later document upload and document Q&A.
+Project management system: projects with statuses, tasks inside them, later shared projects with roles, live updates, document upload and document Q&A.
 
 - Backend: ASP.NET Core Web API, .NET 10, EF Core 10, PostgreSQL (Npgsql)
 - Frontend: Angular, not built yet. It will live in `taskflow-web/`, next to `Taskflow.Api/`
@@ -102,27 +102,32 @@ Each item is one small PR with tests, or a few if it grows. Work in this order. 
 5. Change a task's status without resending the whole task
 6. Swagger UI on the built-in OpenAPI document, Development only, with the real response codes
 
-**Phase 2: users and security**
+**Phase 2: users, sharing and security**
 
 7. Register and log in with JWT, with a limit on attempts
-8. Ownership: users see and search only their own projects and tasks, with a cap on projects per user and tasks per project
-9. Rate limiting for the whole API
-10. CI checks: CodeQL code scanning, then a coverage report and minimum-coverage rule
+8. Ownership through a `ProjectMembers` table: users see and search only their own projects and tasks, with a cap on projects per user and tasks per project
+9. Sharing: Owner, Editor and Viewer roles, and invite links
+10. Edit conflicts: a row version on projects and tasks, and 409 when it is outdated. Fixes lost updates (see Known issues)
+11. Task status history: who changed it, from what, to what and when, with an optional comment
+12. Rate limiting for the whole API
+13. CI checks: CodeQL code scanning, then a coverage report and minimum-coverage rule
 
 **Phase 3: Angular app**
 
-11. Setup and login, with a `frontend` CI job (install, lint, test, build) that becomes a required check
-12. First deployment to a free host, from `main` after CI passes, with a `/health` endpoint
-13. Project screens
-14. Task screens, a demo account with sample data that resets every night, and README screenshots
-15. Task board with drag and drop, and Playwright tests
+14. Setup and login, with a `frontend` CI job (install, lint, test, build) that becomes a required check
+15. First deployment to a free host, from `main` after CI passes, with `/health/live` and `/health/ready` (checks the database)
+16. Project screens
+17. Task screens with status history and comments, a demo account that a background job resets every night, and README screenshots
+18. Sharing screen: members, roles and invite links
+19. Task board with drag and drop, and Playwright tests
+20. Live updates with SignalR: members see task changes without refreshing
 
 **Phase 4: documents.** Do not build or scaffold these early.
 
-16. Document upload: upload, list, download and delete files in a project, with size and storage limits
-17. Document Q&A (RAG) over the uploaded documents, with sources in the answers and daily limits
+21. Document upload: upload, list, download and delete files in a project, with size and storage limits
+22. Document Q&A (RAG) over the uploaded documents, processed by a background job, with sources in the answers and daily limits
 
-**Maybe later:** teams (after fixing lost updates, see Known issues), pinned project notes, team chat.
+**Maybe later:** transferring ownership, email reminders, general task comments, pinned project notes, team chat.
 
 Finished: CI, test project, status enums, code style, `ProblemDetails` errors, unwrapped responses, versioned routes, list queries.
 
@@ -135,6 +140,12 @@ Finished: CI, test project, status enums, code style, `ProblemDetails` errors, u
 - **Statuses:** C# enums, serialized and stored as strings.
 - **Due dates:** a day without a time, so no time zone handling is needed. A value with a time returns 400.
 - **Routes:** `/api/v1/...`, lowercase; tasks live at `/api/v1/projects/{projectId}/tasks`.
+- **Roles:** one Owner per project (everything, including members and deletion), Editors (change the project and its tasks) and Viewers (read only). The Owner can't leave. Read the role from the database on every request, never from the JWT.
+- **Access errors:** 404 for people outside the project, so they can't tell it exists. 403 for members whose role doesn't allow the action.
+- **Invites:** a link that works once, expires in 7 days and can be cancelled. Store only a hash of its token. No email service.
+- **Status history:** status changes only, saved in the same `SaveChangesAsync` as the change, from one place in the service. Read-only, and deleted with the task. The optional comment is plain text, at most 500 characters.
+- **Live updates:** SignalR with one group per project. Check membership before joining, and drop the connection from the group when a member is removed.
+- **Background jobs:** .NET's `BackgroundService`. A free host sleeps when idle, so jobs save their last run and catch up at startup. Take a database lock so a job runs only once at a time.
 - **Search:** PostgreSQL `ILIKE` with `%` and `_` escaped. No ranking or special index until it is needed.
 - **Swagger:** only `Swashbuckle.AspNetCore.SwaggerUI`, not the full Swashbuckle package, which would add a second document generator.
 - **Not used, on purpose:** repository layer, MediatR/CQRS, AutoMapper. They add indirection this size doesn't need.
@@ -147,10 +158,10 @@ Starting values, kept in configuration. The demo account gets stricter ones.
 | ------------------ | ------------------------------------------------------------------ | ---- |
 | Login and register | 5 attempts per minute per IP address                               | 7    |
 | Projects and tasks | 50 projects per user, 500 tasks per project                        | 8    |
-| API requests       | 100 per minute per user                                            | 9    |
-| Documents          | 10 MB per file, 20 per project, 50 MB per user                     | 16   |
-| Document questions | 10 per user and 400 in total per day                               | 17   |
-| AI tokens          | Daily limit per user and a maximum answer length, values to be set | 17   |
+| API requests       | 100 per minute per user                                            | 12   |
+| Documents          | 10 MB per file, 20 per project, 50 MB per user                     | 21   |
+| Document questions | 10 per user and 400 in total per day                               | 22   |
+| AI tokens          | Daily limit per user and a maximum answer length, values to be set | 22   |
 
 - Rate limiting uses the middleware built into ASP.NET Core and returns 429. Going over a quota returns 409. Both are `ProblemDetails`.
 - Behind a host's proxy, configure forwarded headers, or every user appears to share one IP address.
@@ -159,9 +170,10 @@ Starting values, kept in configuration. The demo account gets stricter ones.
 
 Settle each one before building on it.
 
+- **Changing a status (item 5):** whether the new endpoint becomes the only way, so the full task update no longer accepts a status. Recommended, because the history and its comments then have one source.
 - **Auth:** ASP.NET Core Identity or a custom user table. Never hand-roll password hashing.
-- **Tokens:** access token lifetime, whether to add refresh tokens, and where the browser keeps them (XSS and CSRF trade-offs).
-- **Ownership:** projects have no owner today. Auth needs per-user access checks on projects _and_ tasks, plus a plan for existing rows. Teams may come later.
+- **Tokens:** access token lifetime, whether to add refresh tokens, and where the browser keeps them (XSS and CSRF trade-offs). This affects SignalR: a browser WebSocket can't set an `Authorization` header, so the token goes in a cookie or in the URL, where it must be kept out of the logs.
+- **Existing projects:** they have no owner today. Decide who gets them when ownership is added.
 - **Local frontend calls:** Angular dev proxy or CORS. The API has no CORS policy today.
 - **Hosting:** Render and Neon are the candidates. Check that the database host offers PostgreSQL 18 or newer, which the UUIDv7 migration needs.
 - **File storage:** where uploaded documents live. Many free hosts wipe their disk on restart. Cloudflare R2 is the candidate.
@@ -173,7 +185,7 @@ Mostly found by reading the code. Reproduce each with a failing test before fixi
 
 - **Numeric enum values in query strings:** `GET /api/v1/projects` accepts numbers for `status`, `sortBy` and `sortOrder` (e.g. `status=1`), while request bodies reject numeric statuses with a 400.
 - **Length limits** exist only on DTOs. The database columns are unbounded `text`.
-- **Lost updates:** no concurrency token, so concurrent `PUT`s silently overwrite each other.
+- **Lost updates:** no concurrency token, so concurrent `PUT`s silently overwrite each other. Planned as roadmap item 10.
 - **Cancellation:** no `CancellationToken` is passed to EF, and a client disconnect is logged as a 500.
 
 ## Keeping this file current
