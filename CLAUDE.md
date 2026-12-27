@@ -59,6 +59,8 @@ Request flow: Controller -> Service (behind an interface) -> `TaskflowDbContext`
 - **Responses** are the DTO itself, with no wrapper. Lists that can grow use `PagedResponse<T>`: take a `PaginationParameters` and end the ordered query with `ToPagedResponseAsync`. Deletes return 204. For a 404, return `Problem(detail: ..., statusCode: ...)`, not `NotFound()`.
 - **Nested resources** must be queried by both IDs (`taskItemId` and `projectId`), as `TaskItemService` does.
 - **EF Core:** async calls only, `AsNoTracking()` for reads, filter and page in the database, and always order before paging.
+- **Cancellation:** every async action and service method takes a `CancellationToken` as its last parameter, with no default value, and passes it on to EF Core.
+- **Input rules for every endpoint**, registered in `Program.cs`: enums in query strings must be a single name (`EnumNameModelBinder`), and text can't contain null characters, which PostgreSQL can't store (`NullCharacterValidationProvider`).
 - **Dates:** moments in time are UTC and stored as `timestamp with time zone`. Calendar days, such as due dates, are `DateOnly` and stored as `date`.
 - **Style:** follow `.editorconfig` and the surrounding code: file-scoped namespaces, `_camelCase` fields, explicit types for built-ins (`int`, `string`, `bool`). Don't restyle code unrelated to the task.
 
@@ -98,9 +100,9 @@ Each item is one small PR with tests, or a few if it grows. Work in this order. 
 1. UUIDv7 IDs, keeping existing rows (done)
 2. Due dates: fix the 500 (done)
 3. Database limits: column lengths and valid statuses (done)
-4. Search and filters, in two PRs:
-   - Search projects by name or description and tasks by title, filter tasks by status, sort tasks by title or due date (done)
-   - Fix numeric enum values, null characters and cancellation (see Known issues)
+4. Search and filters, in two PRs (done)
+   - Search projects by name or description and tasks by title, filter tasks by status, sort tasks by title or due date
+   - Reject numeric enum values and null characters with a 400, and cancel queries when the client disconnects
 5. Change a task's status without resending the whole task
 6. Swagger UI on the built-in OpenAPI document, Development only, with the real response codes
 
@@ -187,10 +189,8 @@ Settle each one before building on it.
 
 Mostly found by reading the code. Reproduce each with a failing test before fixing it. Remove it from this list once fixed.
 
-- **Numeric enum values in query strings:** the project and task lists accept numbers for `status`, `sortBy` and `sortOrder` (e.g. `status=1`), while request bodies reject numeric statuses with a 400.
+- **Combined enum names in request bodies:** `"status": "Planning,Active"` is accepted and saved as `Active`, because the JSON converter combines the names. Query strings reject it with a 400.
 - **Lost updates:** no concurrency token, so concurrent `PUT`s silently overwrite each other. Planned as roadmap item 10.
-- **Null characters:** text containing `\u0000`, in a request body or a `search`, returns a 500 because PostgreSQL can't store it. It should be a 400.
-- **Cancellation:** no `CancellationToken` is passed to EF, and a client disconnect is logged as a 500.
 
 ## Keeping this file current
 
