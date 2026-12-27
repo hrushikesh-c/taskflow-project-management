@@ -33,11 +33,13 @@ namespace Taskflow.Api.Migrations
 
                     b.Property<string>("Description")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -45,7 +47,10 @@ namespace Taskflow.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Projects");
+                    b.ToTable("Projects", t =>
+                        {
+                            t.HasCheckConstraint("CK_Projects_Status", "\"Status\" IN ('Planning', 'Active', 'Completed', 'OnHold', 'Archived')");
+                        });
                 });
 
             modelBuilder.Entity("Taskflow.Api.Models.TaskItem", b =>
@@ -56,7 +61,8 @@ namespace Taskflow.Api.Migrations
 
                     b.Property<string>("Description")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
 
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("date");
@@ -70,13 +76,17 @@ namespace Taskflow.Api.Migrations
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ProjectId");
 
-                    b.ToTable("TaskItems");
+                    b.ToTable("TaskItems", t =>
+                        {
+                            t.HasCheckConstraint("CK_TaskItems_Status", "\"Status\" IN ('Pending', 'InProgress', 'Completed', 'Cancelled')");
+                        });
                 });
 
             modelBuilder.Entity("Taskflow.Api.Models.TaskItem", b =>
