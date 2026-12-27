@@ -84,17 +84,15 @@ public class GetProjectsTests : IntegrationTestBase
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
-    [Test]
-    public async Task GetAll_WithUnknownStatus_ReturnsBadRequest()
-    {
-        HttpResponseMessage response = await Client.GetAsync("/api/v1/projects?status=Foo");
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-    }
-
+    [TestCase("status=Foo", "Status")]
     [TestCase("sortBy=banana", "SortBy")]
     [TestCase("sortOrder=banana", "SortOrder")]
-    public async Task GetAll_WithUnknownSorting_ReturnsBadRequest(string query, string expectedKey)
+    // .NET's enum parsing accepts all of these, but the API accepts only a single name
+    [TestCase("status=1", "Status")]
+    [TestCase("status=Planning,Active", "Status")]
+    [TestCase("sortBy=1", "SortBy")]
+    [TestCase("sortOrder=1", "SortOrder")]
+    public async Task GetAll_WithInvalidEnumValue_ReturnsBadRequest(string query, string expectedKey)
     {
         HttpResponseMessage response = await Client.GetAsync($"/api/v1/projects?{query}");
 
