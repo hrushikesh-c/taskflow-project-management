@@ -81,6 +81,8 @@ Values are case-insensitive. Unknown values and numbers out of range return `400
 
 `dueDate` is optional and is a calendar day, such as `2026-12-15`. A value with a time returns `400 Bad Request`.
 
+Project names and task titles can have up to 100 characters, and descriptions up to 1,000. Task titles need at least 3 characters and task descriptions at least 5.
+
 ### Example responses
 
 `GET /api/v1/projects` returns `200 OK`:
@@ -162,7 +164,7 @@ dotnet test Taskflow.slnx
 - [x] Projects and tasks API with paging, filtering and sorting
 - [x] Integration tests against PostgreSQL, run in CI
 - [x] UUIDv7 IDs
-- [ ] Database constraints
+- [x] Database constraints
 - [ ] Search, and task filters
 - [ ] Swagger UI
 - [ ] Registration and login (JWT), with each user's projects kept private
