@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Taskflow.Api.Data;
 using Taskflow.Api.DTOs.Common;
+using Taskflow.Api.DTOs.Tasks;
 using Taskflow.Api.Extensions;
 using Taskflow.Api.Models;
 using Taskflow.Api.Services.Interfaces;
@@ -32,18 +33,32 @@ public class TaskItemService : ITaskItemService
         return taskItem;
     }
 
-    public async Task<PagedResponse<TaskItem>?> GetAllByProjectIdAsync(Guid projectId, PaginationParameters pagination)
+    public async Task<PagedResponse<TaskItem>?> GetAllByProjectIdAsync(Guid projectId, TaskItemQueryParameters query)
     {
         bool projectExists = await _context.Projects.AnyAsync(p => p.Id == projectId);
 
         if (!projectExists)
             return null;
 
-        return await _context.TaskItems
+        IQueryable<TaskItem> taskItems = _context.TaskItems
             .AsNoTracking()
-            .Where(i => i.ProjectId == projectId)
+            .Where(i => i.ProjectId == projectId);
+
+        if (query.Status is TaskItemStatus status)
+        {
+            taskItems = taskItems.Where(i => i.Status == status);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            string pattern = LikePattern.Contains(query.Search);
+
+            taskItems = taskItems.Where(i => EF.Functions.ILike(i.Title, pattern, LikePattern.EscapeCharacter));
+        }
+
+        return await taskItems
             .OrderBy(i => i.Id)
-            .ToPagedResponseAsync(pagination);
+            .ToPagedResponseAsync(query);
     }
 
     public async Task<TaskItem?> GetByIdAsync(Guid projectId, Guid taskItemId)

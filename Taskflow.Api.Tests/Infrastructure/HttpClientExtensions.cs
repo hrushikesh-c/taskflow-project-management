@@ -26,9 +26,10 @@ public static class HttpClientExtensions
     public static async Task<TaskItemResponse> CreateTaskItemAsync(
         this HttpClient client,
         Guid projectId,
-        string title = "Test Task")
+        string title = "Test Task",
+        TaskItemStatus status = TaskItemStatus.Pending)
     {
-        CreateTaskItemRequest request = new() { Title = title, Description = "A test task." };
+        CreateTaskItemRequest request = new() { Title = title, Description = "A test task.", Status = status };
 
         HttpResponseMessage response = await client.PostAsJsonAsync($"/api/v1/projects/{projectId}/tasks", request);
         Assert.That(response.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.Created), "Arrange: Creating the task failed.");

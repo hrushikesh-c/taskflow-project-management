@@ -56,9 +56,9 @@ public class TaskItemsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<PagedResponse<TaskItemResponse>>> GetAll([FromRoute] Guid projectId, [FromQuery] PaginationParameters pagination)
+    public async Task<ActionResult<PagedResponse<TaskItemResponse>>> GetAll([FromRoute] Guid projectId, [FromQuery] TaskItemQueryParameters query)
     {
-        var pagedTaskItems = await _taskItemService.GetAllByProjectIdAsync(projectId, pagination);
+        var pagedTaskItems = await _taskItemService.GetAllByProjectIdAsync(projectId, query);
 
         if (pagedTaskItems is null)
         {
