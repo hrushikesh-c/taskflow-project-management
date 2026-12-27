@@ -17,18 +17,18 @@ public class ProjectService : IProjectService
         _context = context;
     }
 
-    public async Task<Project> CreateAsync(Project project)
+    public async Task<Project> CreateAsync(Project project, CancellationToken cancellationToken)
     {
         project.CreatedAtUtc = DateTime.UtcNow;
 
         _context.Projects.Add(project);
 
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
 
         return project;
     }
 
-    public async Task<PagedResponse<Project>> GetAllFromDatabaseAsync(ProjectQueryParameters query)
+    public async Task<PagedResponse<Project>> GetAllFromDatabaseAsync(ProjectQueryParameters query, CancellationToken cancellationToken)
     {
         IQueryable<Project> projects = _context.Projects.AsNoTracking();
 
@@ -65,19 +65,19 @@ public class ProjectService : IProjectService
                 : projects.OrderBy(p => p.Id)
         };
 
-        return await projects.ToPagedResponseAsync(query);
+        return await projects.ToPagedResponseAsync(query, cancellationToken);
     }
 
-    public async Task<Project?> GetByIdAsync(Guid id)
+    public async Task<Project?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
         return await _context.Projects
             .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.Id == id);
+            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
     }
 
-    public async Task<Project?> UpdateAsync(Guid id, Project updatedProject)
+    public async Task<Project?> UpdateAsync(Guid id, Project updatedProject, CancellationToken cancellationToken)
     {
-        var existingProject = await _context.Projects.FindAsync(id);
+        var existingProject = await _context.Projects.FindAsync([id], cancellationToken);
 
         if (existingProject is null)
             return null;
@@ -86,21 +86,21 @@ public class ProjectService : IProjectService
         existingProject.Description = updatedProject.Description;
         existingProject.Status = updatedProject.Status;
 
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
 
         return existingProject;
     }
 
-    public async Task<bool> DeleteAsync(Guid id)
+    public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
-        var project = await _context.Projects.FindAsync(id);
+        var project = await _context.Projects.FindAsync([id], cancellationToken);
 
         if (project is null)
             return false;
 
         _context.Projects.Remove(project);
 
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
 
         return true;
     }

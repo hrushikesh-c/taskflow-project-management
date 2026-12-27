@@ -17,9 +17,9 @@ public class TaskItemService : ITaskItemService
         _context = context;
     }
 
-    public async Task<TaskItem?> CreateAsync(Guid projectId, TaskItem taskItem)
+    public async Task<TaskItem?> CreateAsync(Guid projectId, TaskItem taskItem, CancellationToken cancellationToken)
     {
-        bool projectExist = await _context.Projects.AnyAsync(p => p.Id == projectId);
+        bool projectExist = await _context.Projects.AnyAsync(p => p.Id == projectId, cancellationToken);
 
         if (!projectExist)
             return null;
@@ -28,14 +28,14 @@ public class TaskItemService : ITaskItemService
 
         _context.TaskItems.Add(taskItem);
 
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
 
         return taskItem;
     }
 
-    public async Task<PagedResponse<TaskItem>?> GetAllByProjectIdAsync(Guid projectId, TaskItemQueryParameters query)
+    public async Task<PagedResponse<TaskItem>?> GetAllByProjectIdAsync(Guid projectId, TaskItemQueryParameters query, CancellationToken cancellationToken)
     {
-        bool projectExists = await _context.Projects.AnyAsync(p => p.Id == projectId);
+        bool projectExists = await _context.Projects.AnyAsync(p => p.Id == projectId, cancellationToken);
 
         if (!projectExists)
             return null;
@@ -73,24 +73,24 @@ public class TaskItemService : ITaskItemService
                 : taskItems.OrderBy(i => i.Id)
         };
 
-        return await taskItems.ToPagedResponseAsync(query);
+        return await taskItems.ToPagedResponseAsync(query, cancellationToken);
     }
 
-    public async Task<TaskItem?> GetByIdAsync(Guid projectId, Guid taskItemId)
+    public async Task<TaskItem?> GetByIdAsync(Guid projectId, Guid taskItemId, CancellationToken cancellationToken)
     {
         return await _context.TaskItems
             .AsNoTracking()
             .FirstOrDefaultAsync(i =>
                 i.Id == taskItemId &&
-                i.ProjectId == projectId);
+                i.ProjectId == projectId, cancellationToken);
     }
 
-    public async Task<TaskItem?> UpdateAsync(Guid projectId, Guid taskItemId, TaskItem updatedTaskItem)
+    public async Task<TaskItem?> UpdateAsync(Guid projectId, Guid taskItemId, TaskItem updatedTaskItem, CancellationToken cancellationToken)
     {
         var existingTaskItem = await _context.TaskItems
             .FirstOrDefaultAsync(i =>
                 i.Id == taskItemId &&
-                i.ProjectId == projectId);
+                i.ProjectId == projectId, cancellationToken);
 
         if (existingTaskItem is null)
             return null;
@@ -100,24 +100,24 @@ public class TaskItemService : ITaskItemService
         existingTaskItem.Status = updatedTaskItem.Status;
         existingTaskItem.DueDate = updatedTaskItem.DueDate;
 
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
 
         return existingTaskItem;
     }
 
-    public async Task<bool> DeleteAsync(Guid projectId, Guid taskItemId)
+    public async Task<bool> DeleteAsync(Guid projectId, Guid taskItemId, CancellationToken cancellationToken)
     {
         var taskItem = await _context.TaskItems
             .FirstOrDefaultAsync(i =>
                 i.Id == taskItemId &&
-                i.ProjectId == projectId);
+                i.ProjectId == projectId, cancellationToken);
 
         if (taskItem is null)
             return false;
 
         _context.TaskItems.Remove(taskItem);
 
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
 
         return true;
     }

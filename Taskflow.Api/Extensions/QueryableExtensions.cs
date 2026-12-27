@@ -6,14 +6,14 @@ namespace Taskflow.Api.Extensions;
 public static class QueryableExtensions
 {
     // The query must already have a unique order, or items can repeat or go missing between pages.
-    public static async Task<PagedResponse<T>> ToPagedResponseAsync<T>(this IQueryable<T> query, PaginationParameters pagination)
+    public static async Task<PagedResponse<T>> ToPagedResponseAsync<T>(this IQueryable<T> query, PaginationParameters pagination, CancellationToken cancellationToken)
     {
-        int totalRecords = await query.CountAsync();
+        int totalRecords = await query.CountAsync(cancellationToken);
 
         List<T> items = await query
             .Skip((pagination.PageNumber - 1) * pagination.PageSize)
             .Take(pagination.PageSize)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return new PagedResponse<T>
         {

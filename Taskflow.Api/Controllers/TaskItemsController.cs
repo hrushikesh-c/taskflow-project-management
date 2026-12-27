@@ -30,7 +30,7 @@ public class TaskItemsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<TaskItemResponse>> Create([FromRoute] Guid projectId, [FromBody] CreateTaskItemRequest request)
+    public async Task<ActionResult<TaskItemResponse>> Create([FromRoute] Guid projectId, [FromBody] CreateTaskItemRequest request, CancellationToken cancellationToken)
     {
         var taskItem = new TaskItem()
         {
@@ -40,7 +40,7 @@ public class TaskItemsController : ControllerBase
             DueDate = request.DueDate
         };
 
-        var createdTaskItem = await _taskItemService.CreateAsync(projectId, taskItem);
+        var createdTaskItem = await _taskItemService.CreateAsync(projectId, taskItem, cancellationToken);
 
         if (createdTaskItem is null)
         {
@@ -56,9 +56,9 @@ public class TaskItemsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<PagedResponse<TaskItemResponse>>> GetAll([FromRoute] Guid projectId, [FromQuery] TaskItemQueryParameters query)
+    public async Task<ActionResult<PagedResponse<TaskItemResponse>>> GetAll([FromRoute] Guid projectId, [FromQuery] TaskItemQueryParameters query, CancellationToken cancellationToken)
     {
-        var pagedTaskItems = await _taskItemService.GetAllByProjectIdAsync(projectId, query);
+        var pagedTaskItems = await _taskItemService.GetAllByProjectIdAsync(projectId, query, cancellationToken);
 
         if (pagedTaskItems is null)
         {
@@ -78,9 +78,9 @@ public class TaskItemsController : ControllerBase
     }
 
     [HttpGet("{taskItemId:guid}")]
-    public async Task<ActionResult<TaskItemResponse>> GetById([FromRoute] Guid projectId, [FromRoute] Guid taskItemId)
+    public async Task<ActionResult<TaskItemResponse>> GetById([FromRoute] Guid projectId, [FromRoute] Guid taskItemId, CancellationToken cancellationToken)
     {
-        var taskItem = await _taskItemService.GetByIdAsync(projectId, taskItemId);
+        var taskItem = await _taskItemService.GetByIdAsync(projectId, taskItemId, cancellationToken);
 
         if (taskItem is null)
         {
@@ -93,7 +93,7 @@ public class TaskItemsController : ControllerBase
     }
 
     [HttpPut("{taskItemId:guid}")]
-    public async Task<ActionResult<TaskItemResponse>> Update([FromRoute] Guid projectId, [FromRoute] Guid taskItemId, [FromBody] UpdateTaskItemRequest request)
+    public async Task<ActionResult<TaskItemResponse>> Update([FromRoute] Guid projectId, [FromRoute] Guid taskItemId, [FromBody] UpdateTaskItemRequest request, CancellationToken cancellationToken)
     {
         var updatedTaskItem = new TaskItem()
         {
@@ -103,7 +103,7 @@ public class TaskItemsController : ControllerBase
             DueDate = request.DueDate
         };
 
-        var taskItem = await _taskItemService.UpdateAsync(projectId, taskItemId, updatedTaskItem);
+        var taskItem = await _taskItemService.UpdateAsync(projectId, taskItemId, updatedTaskItem, cancellationToken);
 
         if (taskItem is null)
         {
@@ -116,9 +116,9 @@ public class TaskItemsController : ControllerBase
     }
 
     [HttpDelete("{taskItemId:guid}")]
-    public async Task<IActionResult> Delete([FromRoute] Guid projectId, [FromRoute] Guid taskItemId)
+    public async Task<IActionResult> Delete([FromRoute] Guid projectId, [FromRoute] Guid taskItemId, CancellationToken cancellationToken)
     {
-        bool isDeleted = await _taskItemService.DeleteAsync(projectId, taskItemId);
+        bool isDeleted = await _taskItemService.DeleteAsync(projectId, taskItemId, cancellationToken);
 
         if (!isDeleted)
         {
