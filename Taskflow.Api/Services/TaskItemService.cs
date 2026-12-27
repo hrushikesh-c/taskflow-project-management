@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Taskflow.Api.Data;
 using Taskflow.Api.DTOs.Common;
+using Taskflow.Api.DTOs.Tasks;
 using Taskflow.Api.Extensions;
 using Taskflow.Api.Models;
 using Taskflow.Api.Services.Interfaces;
@@ -32,18 +33,47 @@ public class TaskItemService : ITaskItemService
         return taskItem;
     }
 
-    public async Task<PagedResponse<TaskItem>?> GetAllByProjectIdAsync(Guid projectId, PaginationParameters pagination)
+    public async Task<PagedResponse<TaskItem>?> GetAllByProjectIdAsync(Guid projectId, TaskItemQueryParameters query)
     {
         bool projectExists = await _context.Projects.AnyAsync(p => p.Id == projectId);
 
         if (!projectExists)
             return null;
 
-        return await _context.TaskItems
+        IQueryable<TaskItem> taskItems = _context.TaskItems
             .AsNoTracking()
-            .Where(i => i.ProjectId == projectId)
-            .OrderBy(i => i.Id)
-            .ToPagedResponseAsync(pagination);
+            .Where(i => i.ProjectId == projectId);
+
+        if (query.Status is TaskItemStatus status)
+        {
+            taskItems = taskItems.Where(i => i.Status == status);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            string pattern = LikePattern.Contains(query.Search);
+
+            taskItems = taskItems.Where(i => EF.Functions.ILike(i.Title, pattern, LikePattern.EscapeCharacter));
+        }
+
+        bool descending = query.SortOrder == SortOrder.Desc;
+
+        // Ties are broken by ID, so a task can't appear on two pages or on none
+        taskItems = query.SortBy switch
+        {
+            TaskItemSortBy.Title => descending
+                ? taskItems.OrderByDescending(i => i.Title).ThenBy(i => i.Id)
+                : taskItems.OrderBy(i => i.Title).ThenBy(i => i.Id),
+            // Tasks without a due date come last both ways; PostgreSQL would put them first when descending
+            TaskItemSortBy.DueDate => descending
+                ? taskItems.OrderBy(i => i.DueDate == null).ThenByDescending(i => i.DueDate).ThenBy(i => i.Id)
+                : taskItems.OrderBy(i => i.DueDate == null).ThenBy(i => i.DueDate).ThenBy(i => i.Id),
+            _ => descending
+                ? taskItems.OrderByDescending(i => i.Id)
+                : taskItems.OrderBy(i => i.Id)
+        };
+
+        return await taskItems.ToPagedResponseAsync(query);
     }
 
     public async Task<TaskItem?> GetByIdAsync(Guid projectId, Guid taskItemId)

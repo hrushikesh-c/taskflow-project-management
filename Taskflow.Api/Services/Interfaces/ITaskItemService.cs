@@ -1,4 +1,5 @@
 using Taskflow.Api.DTOs.Common;
+using Taskflow.Api.DTOs.Tasks;
 using Taskflow.Api.Models;
 
 namespace Taskflow.Api.Services.Interfaces;
@@ -9,7 +10,7 @@ public interface ITaskItemService
 
     public Task<TaskItem?> GetByIdAsync(Guid projectId, Guid taskItemId);
 
-    public Task<PagedResponse<TaskItem>?> GetAllByProjectIdAsync(Guid projectId, PaginationParameters pagination);
+    public Task<PagedResponse<TaskItem>?> GetAllByProjectIdAsync(Guid projectId, TaskItemQueryParameters query);
 
     public Task<TaskItem?> UpdateAsync(Guid projectId, Guid taskItemId, TaskItem updatedTaskItem);
 

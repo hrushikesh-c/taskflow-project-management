@@ -11,9 +11,10 @@ public static class HttpClientExtensions
     public static async Task<ProjectResponse> CreateProjectAsync(
         this HttpClient client,
         string name = "Test Project",
-        ProjectStatus status = ProjectStatus.Planning)
+        ProjectStatus status = ProjectStatus.Planning,
+        string description = "")
     {
-        CreateProjectRequest request = new() { Name = name, Status = status };
+        CreateProjectRequest request = new() { Name = name, Status = status, Description = description };
 
         HttpResponseMessage response = await client.PostAsJsonAsync("/api/v1/projects", request);
         Assert.That(response.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.Created), "Arrange: Creating the project failed.");
@@ -25,9 +26,11 @@ public static class HttpClientExtensions
     public static async Task<TaskItemResponse> CreateTaskItemAsync(
         this HttpClient client,
         Guid projectId,
-        string title = "Test Task")
+        string title = "Test Task",
+        TaskItemStatus status = TaskItemStatus.Pending,
+        DateOnly? dueDate = null)
     {
-        CreateTaskItemRequest request = new() { Title = title, Description = "A test task." };
+        CreateTaskItemRequest request = new() { Title = title, Description = "A test task.", Status = status, DueDate = dueDate };
 
         HttpResponseMessage response = await client.PostAsJsonAsync($"/api/v1/projects/{projectId}/tasks", request);
         Assert.That(response.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.Created), "Arrange: Creating the task failed.");

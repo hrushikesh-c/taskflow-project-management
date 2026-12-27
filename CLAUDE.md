@@ -98,7 +98,9 @@ Each item is one small PR with tests, or a few if it grows. Work in this order. 
 1. UUIDv7 IDs, keeping existing rows (done)
 2. Due dates: fix the 500 (done)
 3. Database limits: column lengths and valid statuses (done)
-4. Search and filters: search projects by name or description and tasks by title, filter tasks by status. Also fixes numeric enum values and cancellation (see Known issues)
+4. Search and filters, in two PRs:
+   - Search projects by name or description and tasks by title, filter tasks by status, sort tasks by title or due date (done)
+   - Fix numeric enum values, null characters and cancellation (see Known issues)
 5. Change a task's status without resending the whole task
 6. Swagger UI on the built-in OpenAPI document, Development only, with the real response codes
 
@@ -147,7 +149,8 @@ Finished: CI, test project, status enums, code style, `ProblemDetails` errors, u
 - **Status history:** status changes only, saved in the same `SaveChangesAsync` as the change, from one place in the service. Read-only, and deleted with the task. The optional comment is plain text, at most 500 characters.
 - **Live updates:** SignalR with one group per project. Check membership before joining, and drop the connection from the group when a member is removed.
 - **Background jobs:** .NET's `BackgroundService`. A free host sleeps when idle, so jobs save their last run and catch up at startup. Take a database lock so a job runs only once at a time.
-- **Search:** PostgreSQL `ILIKE` with `%` and `_` escaped. No ranking or special index until it is needed.
+- **Search:** PostgreSQL `ILIKE` with `%`, `_` and `\` escaped by `LikePattern`. A blank search is no filter. No ranking or special index until it is needed.
+- **Sorting:** `sortBy` is an enum of allowed fields, with ties broken by ID. Tasks can't be sorted by status, because statuses are text and would sort alphabetically. Tasks without a due date come last in both directions.
 - **Swagger:** only `Swashbuckle.AspNetCore.SwaggerUI`, not the full Swashbuckle package, which would add a second document generator.
 - **Not used, on purpose:** repository layer, MediatR/CQRS, AutoMapper. They add indirection this size doesn't need.
 
@@ -184,8 +187,9 @@ Settle each one before building on it.
 
 Mostly found by reading the code. Reproduce each with a failing test before fixing it. Remove it from this list once fixed.
 
-- **Numeric enum values in query strings:** `GET /api/v1/projects` accepts numbers for `status`, `sortBy` and `sortOrder` (e.g. `status=1`), while request bodies reject numeric statuses with a 400.
+- **Numeric enum values in query strings:** the project and task lists accept numbers for `status`, `sortBy` and `sortOrder` (e.g. `status=1`), while request bodies reject numeric statuses with a 400.
 - **Lost updates:** no concurrency token, so concurrent `PUT`s silently overwrite each other. Planned as roadmap item 10.
+- **Null characters:** text containing `\u0000`, in a request body or a `search`, returns a 500 because PostgreSQL can't store it. It should be a 400.
 - **Cancellation:** no `CancellationToken` is passed to EF, and a client disconnect is logged as a 500.
 
 ## Keeping this file current

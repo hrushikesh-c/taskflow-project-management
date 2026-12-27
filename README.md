@@ -9,7 +9,7 @@ Users can create projects, break them into tasks, and track the status of each.
 
 - **Projects:** create, read, update and delete projects, each with its own status (`Planning`, `Active`, `Completed`, `OnHold`, `Archived`).
 - **Tasks:** each project has its own tasks with independent statuses (`Pending`, `InProgress`, `Completed`, `Cancelled`) and optional due dates.
-- **Filtering, sorting and pagination:** filter projects by status, sort by name, status or creation date, and page through project and task lists.
+- **Search, filtering, sorting and pagination:** search projects by name or description and tasks by title, filter both by status, sort them, and page through the results.
 - **Request validation:** DTO-level validation with clear error messages.
 - **Consistent API responses:** successful requests return the resource itself, and lists include page metadata. Deletes return `204 No Content`.
 - **Standard errors:** every error returns RFC 9457 `ProblemDetails` with a trace ID. Exception details are shown only in Development.
@@ -47,37 +47,46 @@ Taskflow.Api/
 
 ### Projects
 
-| Method | Endpoint                | Description                        |
-| ------ | ----------------------- | ---------------------------------- |
-| GET    | `/api/v1/projects`      | List projects (filter, sort, page) |
-| GET    | `/api/v1/projects/{id}` | Get a project                      |
-| POST   | `/api/v1/projects`      | Create a project                   |
-| PUT    | `/api/v1/projects/{id}` | Update a project                   |
-| DELETE | `/api/v1/projects/{id}` | Delete a project and its tasks     |
+| Method | Endpoint                | Description                                |
+| ------ | ----------------------- | ------------------------------------------ |
+| GET    | `/api/v1/projects`      | List projects (search, filter, sort, page) |
+| GET    | `/api/v1/projects/{id}` | Get a project                              |
+| POST   | `/api/v1/projects`      | Create a project                           |
+| PUT    | `/api/v1/projects/{id}` | Update a project                           |
+| DELETE | `/api/v1/projects/{id}` | Delete a project and its tasks             |
 
 **Query parameters for `GET /api/v1/projects`:**
 
-| Parameter    | Example                          | Notes                  |
-| ------------ | -------------------------------- | ---------------------- |
-| `status`     | `Active`                         | Filters by status      |
-| `sortBy`     | `name`, `status`, `createdAtUtc` | Defaults to ID order   |
-| `sortOrder`  | `asc` / `desc`                   | Default `asc`          |
-| `pageNumber` | `1`                              | 1–1,000,000, default 1 |
-| `pageSize`   | `10`                             | 1–100, default 10      |
+| Parameter    | Example                          | Notes                                                 |
+| ------------ | -------------------------------- | ----------------------------------------------------- |
+| `search`     | `website`                        | Text in the name or description, up to 100 characters |
+| `status`     | `Active`                         | Filters by status                                     |
+| `sortBy`     | `name`, `status`, `createdAtUtc` | Defaults to ID order, oldest first                    |
+| `sortOrder`  | `asc` / `desc`                   | Default `asc`                                         |
+| `pageNumber` | `1`                              | 1–1,000,000, default 1                                |
+| `pageSize`   | `10`                             | 1–100, default 10                                     |
 
-Values are case-insensitive. Unknown values and numbers out of range return `400 Bad Request`.
+Parameters can be combined. Values are case-insensitive, and a blank `search` is ignored. Unknown values, numbers out of range and a `search` that is too long return `400 Bad Request`.
 
 ### Tasks
 
-| Method | Endpoint                                          | Description                   |
-| ------ | ------------------------------------------------- | ----------------------------- |
-| GET    | `/api/v1/projects/{projectId}/tasks`              | List a project's tasks (page) |
-| GET    | `/api/v1/projects/{projectId}/tasks/{taskItemId}` | Get a task                    |
-| POST   | `/api/v1/projects/{projectId}/tasks`              | Create a task                 |
-| PUT    | `/api/v1/projects/{projectId}/tasks/{taskItemId}` | Update a task                 |
-| DELETE | `/api/v1/projects/{projectId}/tasks/{taskItemId}` | Delete a task                 |
+| Method | Endpoint                                          | Description                                         |
+| ------ | ------------------------------------------------- | --------------------------------------------------- |
+| GET    | `/api/v1/projects/{projectId}/tasks`              | List a project's tasks (search, filter, sort, page) |
+| GET    | `/api/v1/projects/{projectId}/tasks/{taskItemId}` | Get a task                                          |
+| POST   | `/api/v1/projects/{projectId}/tasks`              | Create a task                                       |
+| PUT    | `/api/v1/projects/{projectId}/tasks/{taskItemId}` | Update a task                                       |
+| DELETE | `/api/v1/projects/{projectId}/tasks/{taskItemId}` | Delete a task                                       |
 
-`GET /api/v1/projects/{projectId}/tasks` accepts `pageNumber` and `pageSize` with the same limits, and returns tasks in ID order, oldest first.
+**Query parameters for `GET /api/v1/projects/{projectId}/tasks`:**
+
+| Parameter                | Example            | Notes                                                    |
+| ------------------------ | ------------------ | -------------------------------------------------------- |
+| `search`                 | `home page`        | Text in the title, up to 100 characters                  |
+| `status`                 | `Pending`          | Filters by status                                        |
+| `sortBy`                 | `title`, `dueDate` | Defaults to ID order. Tasks without a due date come last |
+| `sortOrder`              | `asc` / `desc`     | Default `asc`                                            |
+| `pageNumber`, `pageSize` | `1`, `10`          | Same limits as projects                                  |
 
 `dueDate` is optional and is a calendar day, such as `2026-12-15`. A value with a time returns `400 Bad Request`.
 
@@ -165,7 +174,7 @@ dotnet test Taskflow.slnx
 - [x] Integration tests against PostgreSQL, run in CI
 - [x] UUIDv7 IDs
 - [x] Database constraints
-- [ ] Search, and task filters
+- [x] Search, and task filters and sorting
 - [ ] Swagger UI
 - [ ] Registration and login (JWT), with each user's projects kept private
 - [ ] Shared projects with owner, editor and viewer roles

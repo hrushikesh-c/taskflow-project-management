@@ -43,6 +43,47 @@ public class GetProjectsTests : IntegrationTestBase
         }
     }
 
+    [TestCase("search=website", new[] { "Website redesign", "Mobile app" })]
+    [TestCase("search=MOBILE", new[] { "Mobile app" })]
+    [TestCase("search=%20website%20", new[] { "Website redesign", "Mobile app" })]
+    [TestCase("search=zzz", new string[0])]
+    [TestCase("search=website&status=Active", new[] { "Website redesign" })]
+    // Characters with a special meaning in LIKE must match only themselves: %, _ and \
+    [TestCase("search=%25", new[] { "100% done" })]
+    [TestCase("search=_", new[] { "snake_case" })]
+    [TestCase("search=%5C", new[] { "back\\slash" })]
+    // A blank search is no filter
+    [TestCase("search=", new[] { "Website redesign", "Mobile app", "100% done", "snake_case", "back\\slash" })]
+    [TestCase("search=%20%20", new[] { "Website redesign", "Mobile app", "100% done", "snake_case", "back\\slash" })]
+    public async Task GetAll_WithSearch_ReturnsOnlyMatches(string query, string[] expectedNames)
+    {
+        await Client.CreateProjectAsync("Website redesign", ProjectStatus.Active);
+        await Client.CreateProjectAsync("Mobile app", description: "Works with the website");
+        await Client.CreateProjectAsync("100% done", ProjectStatus.Active);
+        await Client.CreateProjectAsync("snake_case");
+        await Client.CreateProjectAsync("back\\slash");
+
+        HttpResponseMessage response = await Client.GetAsync($"/api/v1/projects?{query}");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        PagedResponse<ProjectResponse> page = await response.ReadDataAsync<PagedResponse<ProjectResponse>>();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(page.Items.Select(project => project.Name), Is.EquivalentTo(expectedNames));
+            Assert.That(page.TotalRecords, Is.EqualTo(expectedNames.Length));
+        }
+    }
+
+    [Test]
+    public async Task GetAll_WithSearchOverTheLimit_ReturnsBadRequest()
+    {
+        string search = new string('x', 101);
+
+        HttpResponseMessage response = await Client.GetAsync($"/api/v1/projects?search={search}");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
     [Test]
     public async Task GetAll_WithUnknownStatus_ReturnsBadRequest()
     {
@@ -66,6 +107,7 @@ public class GetProjectsTests : IntegrationTestBase
     [TestCase("sortBy=name&sortOrder=desc", new[] { "C", "B", "A" })]
     [TestCase("sortBy=NAME&sortOrder=DESC", new[] { "C", "B", "A" })]
     [TestCase("", new[] { "B", "C", "A" })]
+    [TestCase("sortOrder=desc", new[] { "A", "C", "B" })]
     public async Task GetAll_WithSorting_ReturnsProjectsInOrder(string query, string[] expectedNames)
     {
         // Neither ascending nor descending, so the default ID order can't pass a name test by accident
