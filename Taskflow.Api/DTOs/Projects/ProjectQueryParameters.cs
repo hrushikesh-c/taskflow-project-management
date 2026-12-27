@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Taskflow.Api.DTOs.Common;
 using Taskflow.Api.Models;
 
@@ -10,4 +11,7 @@ public class ProjectQueryParameters : PaginationParameters
     public ProjectSortBy? SortBy { get; set; }
 
     public SortOrder SortOrder { get; set; } = SortOrder.Asc;
+
+    [StringLength(100, ErrorMessage = "Search cannot exceed {1} characters.")]
+    public string? Search { get; set; }
 }

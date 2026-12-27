@@ -37,6 +37,15 @@ public class ProjectService : IProjectService
             projects = projects.Where(project => project.Status == status);
         }
 
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            string pattern = LikePattern.Contains(query.Search);
+
+            projects = projects.Where(p =>
+                EF.Functions.ILike(p.Name, pattern, LikePattern.EscapeCharacter) ||
+                EF.Functions.ILike(p.Description, pattern, LikePattern.EscapeCharacter));
+        }
+
         bool descending = query.SortOrder == SortOrder.Desc;
 
         // Ties are broken by ID, so a project can't appear on two pages or on none
