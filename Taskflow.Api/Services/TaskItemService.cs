@@ -97,12 +97,28 @@ public class TaskItemService : ITaskItemService
 
         existingTaskItem.Title = updatedTaskItem.Title;
         existingTaskItem.Description = updatedTaskItem.Description;
-        existingTaskItem.Status = updatedTaskItem.Status;
         existingTaskItem.DueDate = updatedTaskItem.DueDate;
 
         await _context.SaveChangesAsync(cancellationToken);
 
         return existingTaskItem;
+    }
+
+    public async Task<TaskItem?> ChangeStatusAsync(Guid projectId, Guid taskItemId, TaskItemStatus status, CancellationToken cancellationToken)
+    {
+        var taskItem = await _context.TaskItems
+            .FirstOrDefaultAsync(i =>
+                i.Id == taskItemId &&
+                i.ProjectId == projectId, cancellationToken);
+
+        if (taskItem is null)
+            return null;
+
+        taskItem.Status = status;
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return taskItem;
     }
 
     public async Task<bool> DeleteAsync(Guid projectId, Guid taskItemId, CancellationToken cancellationToken)

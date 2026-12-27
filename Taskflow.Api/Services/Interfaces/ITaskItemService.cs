@@ -14,5 +14,7 @@ public interface ITaskItemService
 
     public Task<TaskItem?> UpdateAsync(Guid projectId, Guid taskItemId, TaskItem updatedTaskItem, CancellationToken cancellationToken);
 
+    public Task<TaskItem?> ChangeStatusAsync(Guid projectId, Guid taskItemId, TaskItemStatus status, CancellationToken cancellationToken);
+
     public Task<bool> DeleteAsync(Guid projectId, Guid taskItemId, CancellationToken cancellationToken);
 }

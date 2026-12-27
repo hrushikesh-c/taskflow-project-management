@@ -99,11 +99,25 @@ public class TaskItemsController : ControllerBase
         {
             Title = request.Title,
             Description = request.Description,
-            Status = request.Status!.Value,
             DueDate = request.DueDate
         };
 
         var taskItem = await _taskItemService.UpdateAsync(projectId, taskItemId, updatedTaskItem, cancellationToken);
+
+        if (taskItem is null)
+        {
+            return Problem(detail: "Task not found.", statusCode: StatusCodes.Status404NotFound);
+        }
+
+        var response = MapToResponse(taskItem);
+
+        return Ok(response);
+    }
+
+    [HttpPut("{taskItemId:guid}/status")]
+    public async Task<ActionResult<TaskItemResponse>> ChangeStatus([FromRoute] Guid projectId, [FromRoute] Guid taskItemId, [FromBody] ChangeTaskItemStatusRequest request, CancellationToken cancellationToken)
+    {
+        var taskItem = await _taskItemService.ChangeStatusAsync(projectId, taskItemId, request.Status!.Value, cancellationToken);
 
         if (taskItem is null)
         {

@@ -70,13 +70,14 @@ Parameters can be combined. Values are case-insensitive, and a blank `search` is
 
 ### Tasks
 
-| Method | Endpoint                                          | Description                                         |
-| ------ | ------------------------------------------------- | --------------------------------------------------- |
-| GET    | `/api/v1/projects/{projectId}/tasks`              | List a project's tasks (search, filter, sort, page) |
-| GET    | `/api/v1/projects/{projectId}/tasks/{taskItemId}` | Get a task                                          |
-| POST   | `/api/v1/projects/{projectId}/tasks`              | Create a task                                       |
-| PUT    | `/api/v1/projects/{projectId}/tasks/{taskItemId}` | Update a task                                       |
-| DELETE | `/api/v1/projects/{projectId}/tasks/{taskItemId}` | Delete a task                                       |
+| Method | Endpoint                                                 | Description                                         |
+| ------ | -------------------------------------------------------- | --------------------------------------------------- |
+| GET    | `/api/v1/projects/{projectId}/tasks`                     | List a project's tasks (search, filter, sort, page) |
+| GET    | `/api/v1/projects/{projectId}/tasks/{taskItemId}`        | Get a task                                          |
+| POST   | `/api/v1/projects/{projectId}/tasks`                     | Create a task                                       |
+| PUT    | `/api/v1/projects/{projectId}/tasks/{taskItemId}`        | Update a task's title, description and due date     |
+| PUT    | `/api/v1/projects/{projectId}/tasks/{taskItemId}/status` | Change a task's status                              |
+| DELETE | `/api/v1/projects/{projectId}/tasks/{taskItemId}`        | Delete a task                                       |
 
 **Query parameters for `GET /api/v1/projects/{projectId}/tasks`:**
 
@@ -87,6 +88,8 @@ Parameters can be combined. Values are case-insensitive, and a blank `search` is
 | `sortBy`                 | `title`, `dueDate` | Defaults to ID order. Tasks without a due date come last |
 | `sortOrder`              | `asc` / `desc`     | Default `asc`                                            |
 | `pageNumber`, `pageSize` | `1`, `10`          | Same limits as projects                                  |
+
+A task's status changes only through its own endpoint, with a body such as `{ "status": "InProgress" }`. The full update accepts only `title`, `description` and `dueDate`, and returns `400 Bad Request` for any other field, including `status`.
 
 `dueDate` is optional and is a calendar day, such as `2026-12-15`. A value with a time returns `400 Bad Request`.
 
@@ -175,6 +178,7 @@ dotnet test Taskflow.slnx
 - [x] UUIDv7 IDs
 - [x] Database constraints
 - [x] Search, and task filters and sorting
+- [x] Separate endpoint for changing a task's status
 - [ ] Swagger UI
 - [ ] Registration and login (JWT), with each user's projects kept private
 - [ ] Shared projects with owner, editor and viewer roles
