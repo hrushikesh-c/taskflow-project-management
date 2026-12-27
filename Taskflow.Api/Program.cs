@@ -8,6 +8,7 @@ using Taskflow.Api.Middleware;
 using Taskflow.Api.ModelBinding;
 using Taskflow.Api.Services;
 using Taskflow.Api.Services.Interfaces;
+using Taskflow.Api.Validation;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,6 +17,8 @@ builder.Services.AddControllers(options =>
     {
         // First in the list, because MVC uses the first provider that returns a binder
         options.ModelBinderProviders.Insert(0, new EnumNameModelBinderProvider());
+
+        options.ModelMetadataDetailsProviders.Add(new NullCharacterValidationProvider());
     })
     .AddJsonOptions(options =>
     {
