@@ -31,7 +31,7 @@ public class DatabaseFixture
         await context.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"TaskItems\", \"Projects\" RESTART IDENTITY CASCADE;");
     }
 
-    private static TaskflowDbContext CreateDbContext()
+    public static TaskflowDbContext CreateDbContext()
     {
         DbContextOptions<TaskflowDbContext> options = new DbContextOptionsBuilder<TaskflowDbContext>()
             .UseNpgsql(ConnectionString)

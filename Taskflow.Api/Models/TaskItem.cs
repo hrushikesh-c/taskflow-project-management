@@ -2,6 +2,10 @@ namespace Taskflow.Api.Models;
 
 public class TaskItem
 {
+    public const int TitleMaxLength = 100;
+
+    public const int DescriptionMaxLength = 1000;
+
     public Guid Id { get; set; }
 
     public string Title { get; set; } = string.Empty;

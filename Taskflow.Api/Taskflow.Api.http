@@ -402,12 +402,12 @@ Content-Type: application/json
     "dueDate": null
 }
 
-### [400] Create task - title over 150 characters
+### [400] Create task - title over 100 characters
 POST {{baseUrl}}/api/v1/projects/{{projectId}}/tasks
 Content-Type: application/json
 
 {
-    "title": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "title": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
     "description": "Write the integration tests.",
     "status": "Pending",
     "dueDate": null
