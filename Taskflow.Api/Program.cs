@@ -5,13 +5,21 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using Taskflow.Api.Data;
 using Taskflow.Api.Middleware;
+using Taskflow.Api.ModelBinding;
 using Taskflow.Api.Services;
 using Taskflow.Api.Services.Interfaces;
+using Taskflow.Api.Validation;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllers()
+builder.Services.AddControllers(options =>
+    {
+        // First in the list, because MVC uses the first provider that returns a binder
+        options.ModelBinderProviders.Insert(0, new EnumNameModelBinderProvider());
+
+        options.ModelMetadataDetailsProviders.Add(new NullCharacterValidationProvider());
+    })
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));

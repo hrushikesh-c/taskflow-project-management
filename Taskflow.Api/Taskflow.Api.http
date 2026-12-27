@@ -91,6 +91,14 @@ Content-Type: application/json
     "status": "Planning"
 }
 
+### [400] Create project - null character in the name
+POST {{baseUrl}}/api/v1/projects
+Content-Type: application/json
+
+{
+    "name": "a\u0000b"
+}
+
 ### [400] Create project - missing name
 POST {{baseUrl}}/api/v1/projects
 Content-Type: application/json
@@ -260,11 +268,23 @@ GET {{baseUrl}}/api/v1/projects?pageNumber=1000&pageSize=10
 ### [400] List projects - search over 100 characters
 GET {{baseUrl}}/api/v1/projects?search=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
+### [400] List projects - null character (%00) in the search
+GET {{baseUrl}}/api/v1/projects?search=%00
+
 ### [400] List projects - unknown status
 GET {{baseUrl}}/api/v1/projects?status=Foo
 
+### [400] List projects - numeric status
+GET {{baseUrl}}/api/v1/projects?status=1
+
+### [400] List projects - two statuses
+GET {{baseUrl}}/api/v1/projects?status=Planning,Active
+
 ### [400] List projects - unknown sortBy
 GET {{baseUrl}}/api/v1/projects?sortBy=foo
+
+### [400] List projects - numeric sortBy
+GET {{baseUrl}}/api/v1/projects?sortBy=1
 
 ### [400] List projects - unknown sortOrder
 GET {{baseUrl}}/api/v1/projects?sortOrder=foo
@@ -548,6 +568,9 @@ GET {{baseUrl}}/api/v1/projects/{{projectId}}/tasks?search=xxxxxxxxxxxxxxxxxxxxx
 ### [400] List tasks - unknown status
 GET {{baseUrl}}/api/v1/projects/{{projectId}}/tasks?status=Foo
 
+### [400] List tasks - numeric status
+GET {{baseUrl}}/api/v1/projects/{{projectId}}/tasks?status=1
+
 ### [400] List tasks - sortBy=status is not supported
 GET {{baseUrl}}/api/v1/projects/{{projectId}}/tasks?sortBy=status
 
@@ -676,17 +699,14 @@ X-Correlation-ID: not-a-guid
 # Update the title when the issue is fixed.
 # ==========================================================
 
-### [200] Numeric status in the query string - accepted here, but rejected in a request body
-GET {{baseUrl}}/api/v1/projects?status=1
+### [201] Combined status names in a request body - saved as Active, should be a 400
+POST {{baseUrl}}/api/v1/projects
+Content-Type: application/json
 
-### [200] Numeric sortBy in the query string - should be rejected too
-GET {{baseUrl}}/api/v1/projects?sortBy=1
-
-### [200] Numeric task status in the query string - should be rejected too
-GET {{baseUrl}}/api/v1/projects/{{projectId}}/tasks?status=1
-
-### [500] Null character (%00) in a search - should be a 400
-GET {{baseUrl}}/api/v1/projects?search=%00
+{
+    "name": "Combined status",
+    "status": "Planning,Active"
+}
 
 ###
 # ==========================================================

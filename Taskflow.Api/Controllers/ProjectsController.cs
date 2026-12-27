@@ -30,7 +30,7 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<ProjectResponse>> Create([FromBody] CreateProjectRequest request)
+    public async Task<ActionResult<ProjectResponse>> Create([FromBody] CreateProjectRequest request, CancellationToken cancellationToken)
     {
         var project = new Project
         {
@@ -39,7 +39,7 @@ public class ProjectsController : ControllerBase
             Status = request.Status
         };
 
-        var createdProject = await _projectService.CreateAsync(project);
+        var createdProject = await _projectService.CreateAsync(project, cancellationToken);
 
         var response = MapToResponse(createdProject);
 
@@ -50,9 +50,9 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<PagedResponse<ProjectResponse>>> GetAll([FromQuery] ProjectQueryParameters query)
+    public async Task<ActionResult<PagedResponse<ProjectResponse>>> GetAll([FromQuery] ProjectQueryParameters query, CancellationToken cancellationToken)
     {
-        var pagedProjects = await _projectService.GetAllFromDatabaseAsync(query);
+        var pagedProjects = await _projectService.GetAllFromDatabaseAsync(query, cancellationToken);
 
         var pagedResponse = new PagedResponse<ProjectResponse>
         {
@@ -67,9 +67,9 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<ProjectResponse>> GetById([FromRoute] Guid id)
+    public async Task<ActionResult<ProjectResponse>> GetById([FromRoute] Guid id, CancellationToken cancellationToken)
     {
-        var project = await _projectService.GetByIdAsync(id);
+        var project = await _projectService.GetByIdAsync(id, cancellationToken);
 
         if (project is null)
         {
@@ -82,7 +82,7 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<ProjectResponse>> Update([FromRoute] Guid id, [FromBody] UpdateProjectRequest request)
+    public async Task<ActionResult<ProjectResponse>> Update([FromRoute] Guid id, [FromBody] UpdateProjectRequest request, CancellationToken cancellationToken)
     {
         var projectToUpdate = new Project
         {
@@ -91,7 +91,7 @@ public class ProjectsController : ControllerBase
             Status = request.Status!.Value
         };
 
-        var updatedProject = await _projectService.UpdateAsync(id, projectToUpdate);
+        var updatedProject = await _projectService.UpdateAsync(id, projectToUpdate, cancellationToken);
 
         if (updatedProject is null)
         {
@@ -104,9 +104,9 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> Delete([FromRoute] Guid id)
+    public async Task<IActionResult> Delete([FromRoute] Guid id, CancellationToken cancellationToken)
     {
-        bool isDeleted = await _projectService.DeleteAsync(id);
+        bool isDeleted = await _projectService.DeleteAsync(id, cancellationToken);
 
         if (!isDeleted)
         {

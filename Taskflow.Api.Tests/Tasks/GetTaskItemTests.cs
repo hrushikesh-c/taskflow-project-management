@@ -99,6 +99,7 @@ public class GetTaskItemTests : IntegrationTestBase
     }
 
     [TestCase("status=Foo")]
+    [TestCase("status=1")]
     [TestCase("sortBy=status")]
     [TestCase("sortOrder=banana")]
     public async Task GetAll_WithUnknownValue_ReturnsBadRequest(string query)
