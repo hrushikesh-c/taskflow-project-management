@@ -60,7 +60,9 @@ public class ProjectService : IProjectService
             ProjectSortBy.CreatedAtUtc => descending
                 ? projects.OrderByDescending(p => p.CreatedAtUtc).ThenBy(p => p.Id)
                 : projects.OrderBy(p => p.CreatedAtUtc).ThenBy(p => p.Id),
-            _ => projects.OrderBy(p => p.Id)
+            _ => descending
+                ? projects.OrderByDescending(p => p.Id)
+                : projects.OrderBy(p => p.Id)
         };
 
         return await projects.ToPagedResponseAsync(query);

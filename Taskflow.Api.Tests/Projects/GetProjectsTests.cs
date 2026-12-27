@@ -107,6 +107,7 @@ public class GetProjectsTests : IntegrationTestBase
     [TestCase("sortBy=name&sortOrder=desc", new[] { "C", "B", "A" })]
     [TestCase("sortBy=NAME&sortOrder=DESC", new[] { "C", "B", "A" })]
     [TestCase("", new[] { "B", "C", "A" })]
+    [TestCase("sortOrder=desc", new[] { "A", "C", "B" })]
     public async Task GetAll_WithSorting_ReturnsProjectsInOrder(string query, string[] expectedNames)
     {
         // Neither ascending nor descending, so the default ID order can't pass a name test by accident

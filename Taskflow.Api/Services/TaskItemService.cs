@@ -56,9 +56,24 @@ public class TaskItemService : ITaskItemService
             taskItems = taskItems.Where(i => EF.Functions.ILike(i.Title, pattern, LikePattern.EscapeCharacter));
         }
 
-        return await taskItems
-            .OrderBy(i => i.Id)
-            .ToPagedResponseAsync(query);
+        bool descending = query.SortOrder == SortOrder.Desc;
+
+        // Ties are broken by ID, so a task can't appear on two pages or on none
+        taskItems = query.SortBy switch
+        {
+            TaskItemSortBy.Title => descending
+                ? taskItems.OrderByDescending(i => i.Title).ThenBy(i => i.Id)
+                : taskItems.OrderBy(i => i.Title).ThenBy(i => i.Id),
+            // Tasks without a due date come last both ways; PostgreSQL would put them first when descending
+            TaskItemSortBy.DueDate => descending
+                ? taskItems.OrderBy(i => i.DueDate == null).ThenByDescending(i => i.DueDate).ThenBy(i => i.Id)
+                : taskItems.OrderBy(i => i.DueDate == null).ThenBy(i => i.DueDate).ThenBy(i => i.Id),
+            _ => descending
+                ? taskItems.OrderByDescending(i => i.Id)
+                : taskItems.OrderBy(i => i.Id)
+        };
+
+        return await taskItems.ToPagedResponseAsync(query);
     }
 
     public async Task<TaskItem?> GetByIdAsync(Guid projectId, Guid taskItemId)

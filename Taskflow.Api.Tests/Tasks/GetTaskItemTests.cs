@@ -76,12 +76,36 @@ public class GetTaskItemTests : IntegrationTestBase
         }
     }
 
-    [Test]
-    public async Task GetAll_WithUnknownStatus_ReturnsBadRequest()
+    [TestCase("", new[] { "Task B", "Task C", "Task A", "Task D" })]
+    [TestCase("sortOrder=desc", new[] { "Task D", "Task A", "Task C", "Task B" })]
+    [TestCase("sortBy=title", new[] { "Task A", "Task B", "Task C", "Task D" })]
+    [TestCase("sortBy=title&sortOrder=desc", new[] { "Task D", "Task C", "Task B", "Task A" })]
+    // C has no due date, so it comes last both ways. B and D share one, so the older task comes first.
+    [TestCase("sortBy=dueDate", new[] { "Task A", "Task B", "Task D", "Task C" })]
+    [TestCase("sortBy=dueDate&sortOrder=desc", new[] { "Task B", "Task D", "Task A", "Task C" })]
+    public async Task GetAll_WithSorting_ReturnsTasksInOrder(string query, string[] expectedTitles)
+    {
+        ProjectResponse project = await Client.CreateProjectAsync();
+        await Client.CreateTaskItemAsync(project.Id, "Task B", dueDate: new DateOnly(2027, 2, 1));
+        await Client.CreateTaskItemAsync(project.Id, "Task C");
+        await Client.CreateTaskItemAsync(project.Id, "Task A", dueDate: new DateOnly(2027, 1, 1));
+        await Client.CreateTaskItemAsync(project.Id, "Task D", dueDate: new DateOnly(2027, 2, 1));
+
+        HttpResponseMessage response = await Client.GetAsync($"/api/v1/projects/{project.Id}/tasks?{query}");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        PagedResponse<TaskItemResponse> page = await response.ReadDataAsync<PagedResponse<TaskItemResponse>>();
+        Assert.That(page.Items.Select(task => task.Title), Is.EqualTo(expectedTitles));
+    }
+
+    [TestCase("status=Foo")]
+    [TestCase("sortBy=status")]
+    [TestCase("sortOrder=banana")]
+    public async Task GetAll_WithUnknownValue_ReturnsBadRequest(string query)
     {
         ProjectResponse project = await Client.CreateProjectAsync();
 
-        HttpResponseMessage response = await Client.GetAsync($"/api/v1/projects/{project.Id}/tasks?status=Foo");
+        HttpResponseMessage response = await Client.GetAsync($"/api/v1/projects/{project.Id}/tasks?{query}");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
