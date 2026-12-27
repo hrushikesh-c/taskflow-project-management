@@ -7,10 +7,13 @@ namespace Taskflow.Api.Tests.Errors;
 
 public class NotFoundTests : IntegrationTestBase
 {
-    // Valid for every PUT and POST endpoint, because unknown properties are ignored.
+    // Valid for every PUT and POST endpoint except the full task update, because unknown properties are ignored.
     // An invalid body would return 400 before the action runs.
     private const string ValidBody =
         """{"name":"x","title":"Some task","description":"Some description","status":"Completed"}""";
+
+    // The full task update rejects unknown properties, so it needs a body of its own
+    private const string TaskUpdateBody = """{"title":"Some task","description":"Some description"}""";
 
     private const string MissingId = "01900000-0000-7000-8000-000000000000";
 
@@ -20,12 +23,12 @@ public class NotFoundTests : IntegrationTestBase
     [TestCase("GET", $"/api/v1/projects/{MissingId}/tasks", "Project not found.")]
     [TestCase("POST", $"/api/v1/projects/{MissingId}/tasks", "Project not found.")]
     [TestCase("GET", $"/api/v1/projects/{MissingId}/tasks/{MissingId}", "Task not found.")]
-    [TestCase("PUT", $"/api/v1/projects/{MissingId}/tasks/{MissingId}", "Task not found.")]
+    [TestCase("PUT", $"/api/v1/projects/{MissingId}/tasks/{MissingId}", "Task not found.", TaskUpdateBody)]
     [TestCase("PUT", $"/api/v1/projects/{MissingId}/tasks/{MissingId}/status", "Task not found.")]
     [TestCase("DELETE", $"/api/v1/projects/{MissingId}/tasks/{MissingId}", "Task not found.")]
-    public async Task MissingResource_ReturnsProblemDetailsWithDetail(string method, string url, string expectedDetail)
+    public async Task MissingResource_ReturnsProblemDetailsWithDetail(string method, string url, string expectedDetail, string json = ValidBody)
     {
-        HttpResponseMessage response = await SendAsync(method, url);
+        HttpResponseMessage response = await SendAsync(method, url, json);
 
         using JsonDocument problem = await ReadProblemAsync(response, HttpStatusCode.NotFound);
         Assert.That(problem.RootElement.GetProperty("detail").GetString(), Is.EqualTo(expectedDetail));
@@ -42,13 +45,13 @@ public class NotFoundTests : IntegrationTestBase
         Assert.That(problem.RootElement.GetProperty("status").GetInt32(), Is.EqualTo((int)expectedStatus));
     }
 
-    private async Task<HttpResponseMessage> SendAsync(string method, string url)
+    private async Task<HttpResponseMessage> SendAsync(string method, string url, string json = ValidBody)
     {
         using HttpRequestMessage request = new(new HttpMethod(method), url);
 
         if (method is "POST" or "PUT")
         {
-            request.Content = new StringContent(ValidBody, Encoding.UTF8, "application/json");
+            request.Content = new StringContent(json, Encoding.UTF8, "application/json");
         }
 
         return await Client.SendAsync(request);

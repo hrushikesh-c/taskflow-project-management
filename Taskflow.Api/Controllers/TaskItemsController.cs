@@ -99,7 +99,6 @@ public class TaskItemsController : ControllerBase
         {
             Title = request.Title,
             Description = request.Description,
-            Status = request.Status!.Value,
             DueDate = request.DueDate
         };
 

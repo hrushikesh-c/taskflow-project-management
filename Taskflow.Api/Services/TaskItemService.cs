@@ -97,7 +97,6 @@ public class TaskItemService : ITaskItemService
 
         existingTaskItem.Title = updatedTaskItem.Title;
         existingTaskItem.Description = updatedTaskItem.Description;
-        existingTaskItem.Status = updatedTaskItem.Status;
         existingTaskItem.DueDate = updatedTaskItem.DueDate;
 
         await _context.SaveChangesAsync(cancellationToken);
