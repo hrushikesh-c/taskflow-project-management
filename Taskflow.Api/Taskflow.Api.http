@@ -609,7 +609,6 @@ Content-Type: application/json
 {
     "title": "Write more tests",
     "description": "Updated description.",
-    "status": "InProgress",
     "dueDate": "2027-02-01"
 }
 
@@ -622,7 +621,6 @@ Content-Type: application/json
 
 {
     "description": "Write the integration tests.",
-    "status": "Pending",
     "dueDate": null
 }
 
@@ -632,28 +630,17 @@ Content-Type: application/json
 
 {
     "title": "Write tests",
-    "status": "Pending",
     "dueDate": null
 }
 
-### [400] Update task - missing status
+### [400] Update task - status is not accepted here
 PUT {{baseUrl}}/api/v1/projects/{{projectId}}/tasks/{{taskId}}
 Content-Type: application/json
 
 {
     "title": "Write tests",
     "description": "Write the integration tests.",
-    "dueDate": null
-}
-
-### [400] Update task - unknown status
-PUT {{baseUrl}}/api/v1/projects/{{projectId}}/tasks/{{taskId}}
-Content-Type: application/json
-
-{
-    "title": "Write tests",
-    "description": "Write the integration tests.",
-    "status": "Started",
+    "status": "Completed",
     "dueDate": null
 }
 
@@ -664,7 +651,6 @@ Content-Type: application/json
 {
     "title": "Write tests",
     "description": "Write the integration tests.",
-    "status": "Pending",
     "dueDate": null
 }
 
@@ -675,8 +661,69 @@ Content-Type: application/json
 {
     "title": "Write tests",
     "description": "Write the integration tests.",
-    "status": "Pending",
     "dueDate": null
+}
+
+###
+# ==========================================================
+# PUT /api/v1/projects/{projectId}/tasks/{taskItemId}/status
+# ==========================================================
+
+### [200] Change status - Pending to InProgress
+PUT {{baseUrl}}/api/v1/projects/{{projectId}}/tasks/{{taskId}}/status
+Content-Type: application/json
+
+{
+    "status": "InProgress"
+}
+
+### [200] Change status - the same status again changes nothing
+PUT {{baseUrl}}/api/v1/projects/{{projectId}}/tasks/{{taskId}}/status
+Content-Type: application/json
+
+{
+    "status": "InProgress"
+}
+
+### [200] Get task - shows the new status and the unchanged title
+GET {{baseUrl}}/api/v1/projects/{{projectId}}/tasks/{{taskId}}
+
+### [400] Change status - missing status
+PUT {{baseUrl}}/api/v1/projects/{{projectId}}/tasks/{{taskId}}/status
+Content-Type: application/json
+
+{}
+
+### [400] Change status - unknown status
+PUT {{baseUrl}}/api/v1/projects/{{projectId}}/tasks/{{taskId}}/status
+Content-Type: application/json
+
+{
+    "status": "Started"
+}
+
+### [400] Change status - numeric status
+PUT {{baseUrl}}/api/v1/projects/{{projectId}}/tasks/{{taskId}}/status
+Content-Type: application/json
+
+{
+    "status": 1
+}
+
+### [404] Change status - task does not exist
+PUT {{baseUrl}}/api/v1/projects/{{projectId}}/tasks/{{missingId}}/status
+Content-Type: application/json
+
+{
+    "status": "Completed"
+}
+
+### [404] Change status - task belongs to another project
+PUT {{baseUrl}}/api/v1/projects/{{otherProjectId}}/tasks/{{taskId}}/status
+Content-Type: application/json
+
+{
+    "status": "Completed"
 }
 
 ###
