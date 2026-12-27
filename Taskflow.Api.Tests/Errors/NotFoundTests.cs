@@ -21,6 +21,7 @@ public class NotFoundTests : IntegrationTestBase
     [TestCase("POST", $"/api/v1/projects/{MissingId}/tasks", "Project not found.")]
     [TestCase("GET", $"/api/v1/projects/{MissingId}/tasks/{MissingId}", "Task not found.")]
     [TestCase("PUT", $"/api/v1/projects/{MissingId}/tasks/{MissingId}", "Task not found.")]
+    [TestCase("PUT", $"/api/v1/projects/{MissingId}/tasks/{MissingId}/status", "Task not found.")]
     [TestCase("DELETE", $"/api/v1/projects/{MissingId}/tasks/{MissingId}", "Task not found.")]
     public async Task MissingResource_ReturnsProblemDetailsWithDetail(string method, string url, string expectedDetail)
     {
