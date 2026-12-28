@@ -30,6 +30,9 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpPost]
+    [EndpointSummary("Create a project")]
+    [ProducesResponseType<ProjectResponse>(StatusCodes.Status201Created, "application/json")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<ActionResult<ProjectResponse>> Create([FromBody] CreateProjectRequest request, CancellationToken cancellationToken)
     {
         var project = new Project
@@ -50,6 +53,9 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpGet]
+    [EndpointSummary("List projects (search, filter, sort, page)")]
+    [ProducesResponseType<PagedResponse<ProjectResponse>>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<ActionResult<PagedResponse<ProjectResponse>>> GetAll([FromQuery] ProjectQueryParameters query, CancellationToken cancellationToken)
     {
         var pagedProjects = await _projectService.GetAllFromDatabaseAsync(query, cancellationToken);
@@ -67,6 +73,9 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [EndpointSummary("Get a project")]
+    [ProducesResponseType<ProjectResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<ProjectResponse>> GetById([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         var project = await _projectService.GetByIdAsync(id, cancellationToken);
@@ -82,6 +91,10 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [EndpointSummary("Update a project")]
+    [ProducesResponseType<ProjectResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<ProjectResponse>> Update([FromRoute] Guid id, [FromBody] UpdateProjectRequest request, CancellationToken cancellationToken)
     {
         var projectToUpdate = new Project
@@ -104,6 +117,9 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [EndpointSummary("Delete a project and its tasks")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Delete([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         bool isDeleted = await _projectService.DeleteAsync(id, cancellationToken);

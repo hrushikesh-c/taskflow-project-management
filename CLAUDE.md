@@ -44,7 +44,7 @@ dotnet ef migrations add <Name> --project Taskflow.Api
 dotnet ef database update --project Taskflow.Api
 ```
 
-- OpenAPI document (Development only): `/openapi/v1.json`
+- Swagger UI and the OpenAPI document (Development only): `https://localhost:7190/swagger` and `/openapi/v1.json`. Open Swagger UI over `https`, because requests from the `http` page are redirected and the browser blocks them.
 - Manual requests: `Taskflow.Api/Taskflow.Api.http`
 - Tests: `Taskflow.Api.Tests` (NUnit). Integration tests need Docker running.
 
@@ -57,6 +57,7 @@ Request flow: Controller -> Service (behind an interface) -> `TaskflowDbContext`
 - **No repository layer.** `DbContext` already does that job.
 - **Never return entities from the API.** Use `XxxRequest` / `XxxResponse` in `DTOs/<Feature>/`, validated with data annotations.
 - **Responses** are the DTO itself, with no wrapper. Lists that can grow use `PagedResponse<T>`: take a `PaginationParameters` and end the ordered query with `ToPagedResponseAsync`. Deletes return 204. For a 404, return `Problem(detail: ..., statusCode: ...)`, not `NotFound()`.
+- **API docs:** every action has an `[EndpointSummary]` and a `[ProducesResponseType]` for each status code except 500. Add a new endpoint to the list in `OpenApiDocumentTests`, or the test fails.
 - **Nested resources** must be queried by both IDs (`taskItemId` and `projectId`), as `TaskItemService` does.
 - **EF Core:** async calls only, `AsNoTracking()` for reads, filter and page in the database, and always order before paging.
 - **Cancellation:** every async action and service method takes a `CancellationToken` as its last parameter, with no default value, and passes it on to EF Core.
@@ -104,7 +105,7 @@ Each item is one small PR with tests, or a few if it grows. Work in this order. 
    - Search projects by name or description and tasks by title, filter tasks by status, sort tasks by title or due date
    - Reject numeric enum values and null characters with a 400, and cancel queries when the client disconnects
 5. Change a task's status without resending the whole task (done)
-6. Swagger UI on the built-in OpenAPI document, Development only, with the real response codes
+6. Swagger UI on the built-in OpenAPI document, Development only, with the real response codes (done)
 
 **Phase 2: users, sharing and security**
 
