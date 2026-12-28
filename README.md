@@ -17,12 +17,12 @@ Users can create projects, break them into tasks, and track the status of each.
 
 ## Tech stack
 
-| Layer     | Technology                                        |
-| --------- | ------------------------------------------------- |
-| Framework | ASP.NET Core Web API (.NET 10)                    |
-| ORM       | Entity Framework Core 10 (code-first migrations)  |
-| Database  | PostgreSQL (Npgsql provider)                      |
-| API docs  | OpenAPI (built-in `Microsoft.AspNetCore.OpenApi`) |
+| Layer     | Technology                                                    |
+| --------- | ------------------------------------------------------------- |
+| Framework | ASP.NET Core Web API (.NET 10)                                |
+| ORM       | Entity Framework Core 10 (code-first migrations)              |
+| Database  | PostgreSQL (Npgsql provider)                                  |
+| API docs  | OpenAPI (built-in `Microsoft.AspNetCore.OpenApi`), Swagger UI |
 
 ## Architecture
 
@@ -157,7 +157,7 @@ dotnet ef database update
 dotnet run --launch-profile https
 ```
 
-The API runs at `https://localhost:7190`. In Development, the OpenAPI document is at `/openapi/v1.json`.
+The API runs at `https://localhost:7190`. In Development, Swagger UI is at `https://localhost:7190/swagger`, where you can read about and try every endpoint. The OpenAPI document behind it is at `/openapi/v1.json`.
 
 You can try the endpoints with `Taskflow.Api.http` in VS Code (REST Client extension). Run the setup requests at the top first.
 
@@ -179,7 +179,7 @@ dotnet test Taskflow.slnx
 - [x] Database constraints
 - [x] Search, and task filters and sorting
 - [x] Separate endpoint for changing a task's status
-- [ ] Swagger UI
+- [x] Swagger UI
 - [ ] Registration and login (JWT), with each user's projects kept private
 - [ ] Shared projects with owner, editor and viewer roles
 - [ ] Protection against conflicting edits, and task status history with comments
